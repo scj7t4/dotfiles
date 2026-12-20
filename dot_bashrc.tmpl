@@ -1,0 +1,199 @@
+# ~/.bashrc -- managed by chezmoi (source: dot_bashrc.tmpl). Edit the source,
+# not the applied file. Mirrors dot_zshrc.tmpl where bash has an equivalent.
+# Runs for interactive non-login shells; login shells should source this from
+# ~/.bash_profile or ~/.profile (Debian's default ~/.profile already does).
+
+# Nothing below is useful to non-interactive shells (scripts, scp, ssh cmd).
+case $- in
+  *i*) ;;
+  *) return ;;
+esac
+
+# ============================================================================
+# 1. Completion
+# ============================================================================
+# Programmable completion (git, ssh, apt...), from the bash-completion package.
+# Skipped silently where it isn't installed.
+if ! shopt -oq posix; then
+  if [[ -r /usr/share/bash-completion/bash_completion ]]; then
+    . /usr/share/bash-completion/bash_completion
+  elif [[ -r /etc/bash_completion ]]; then
+    . /etc/bash_completion
+  fi
+fi
+
+# readline settings (equivalent to a ~/.inputrc, kept here so it's one file).
+bind 'set completion-ignore-case on'   # "doc<Tab>" completes "Documents"
+bind 'set show-all-if-ambiguous on'    # list matches on first Tab, not second
+bind 'set menu-complete-display-prefix on'
+bind 'set colored-stats on'            # colour the list like `ls`
+bind 'set colored-completion-prefix on'
+# Tab cycles through matches; Shift-Tab cycles backwards (the zsh menu).
+bind 'TAB: menu-complete'
+bind '"\e[Z": menu-complete-backward'
+
+# ============================================================================
+# 2. History
+# ============================================================================
+# A HISTFILE set by the environment (e.g. a devcontainer with a history volume)
+# always wins; only fall back to the XDG default, and migrate the old file,
+# when nothing was provided. bash itself defaults HISTFILE to ~/.bash_history,
+# so that value counts as "not provided".
+if [[ -z $HISTFILE || $HISTFILE == ~/.bash_history ]]; then
+  HISTFILE=${XDG_STATE_HOME:-$HOME/.local/state}/bash/history
+  # One-time migration from the old location.
+  [[ -f ~/.bash_history && ! -e $HISTFILE ]] &&
+    mkdir -p "${HISTFILE%/*}" && mv ~/.bash_history "$HISTFILE"
+fi
+# bash won't create missing directories, and silently loses history if the
+# directory is absent (this covers a HISTFILE supplied by the environment).
+[[ -d ${HISTFILE%/*} ]] || mkdir -p "${HISTFILE%/*}" 2>/dev/null
+
+HISTSIZE=20000       # entries kept in memory for this session
+HISTFILESIZE=20000   # entries kept in HISTFILE
+
+# Don't record a command identical to the previous one (like HIST_IGNORE_DUPS).
+HISTCONTROL=ignoredups
+
+# Store a timestamp with each entry (like EXTENDED_HISTORY). Also makes
+# `history` display them in this format.
+HISTTIMEFORMAT='%F %T  '
+
+# Append to HISTFILE on exit instead of overwriting it, so concurrent shells
+# don't clobber each other.
+shopt -s histappend
+
+# Share history live between running shells (like SHARE_HISTORY): the prompt
+# hook in section 3 runs `history -a` (write new entries) then `history -n`
+# (import other shells' new entries), so Up-arrow sees them.
+
+# ============================================================================
+# 3. Prompt
+# ============================================================================
+# Approximates the zsh prompt:
+#   user@host ➜ ~/path (branch) $
+# The arrow turns bold red when the last command failed. Deep paths are
+# trimmed to their last 3 elements (".../a/b/c"). The branch is found with one
+# git call per prompt (outside a repo it's silent). Unlike zsh, bash has no
+# vcs_info, so this forks; it is fast enough in practice.
+PROMPT_DIRTRIM=3
+
+_prompt_cmd() {
+  local status=$?   # must be first: later commands overwrite $?
+
+  # Share history with other shells (see section 2).
+  history -a
+  history -n
+
+  local green='\[\e[32m\]' red='\[\e[1;31m\]' blue='\[\e[1;34m\]'
+  local cyan='\[\e[1;36m\]' white='\[\e[37m\]' reset='\[\e[0m\]'
+
+  local arrow='➜'
+  (( status != 0 )) && arrow="${red}➜${reset}"
+
+  # Branch name, or short hash when HEAD is detached.
+  local branch
+  branch=$(git symbolic-ref --short -q HEAD 2>/dev/null ||
+           git rev-parse --short HEAD 2>/dev/null)
+  [[ -n $branch ]] && branch="${cyan}(\[\e[31m\]${branch}${cyan})${reset} "
+
+  PS1="${green}\u@\h${reset} ${arrow} ${blue}\w${reset} ${branch}${white}\\\$${reset} "
+
+  # Terminal title (xterm/rxvt only; others would print the escape as text):
+  # user@host: <cwd>. Unlike zsh there's no cheap per-command title hook.
+  case $TERM in
+    *xterm* | *rxvt*) PS1="\[\e]0;\u@\h: \w\a\]$PS1" ;;
+  esac
+}
+# Run first so $? is still the last command's status. Prepend so we keep any
+# hooks the environment already installed (VS Code, direnv...).
+PROMPT_COMMAND="_prompt_cmd${PROMPT_COMMAND:+;$PROMPT_COMMAND}"
+
+# ============================================================================
+# 4. Aliases and functions
+# ============================================================================
+# Run a command as root: `please apt update`.
+please() {
+    sudo "$@"
+}
+
+# addmusic <album-dir-name> <source>: copy <source> into ~/Music/<album-dir-name>/.
+addmusic() {
+    mkdir -p ~/Music/"$1"
+    cp -r "$2" ~/Music/"$1"/
+}
+
+alias ls='ls --color=auto'
+{{ if and (eq .chezmoi.os "linux") (eq (.chezmoi.osRelease.id | default "") "arch") -}}
+# Arch Linux only (chezmoi omits these elsewhere).
+alias pacman='sudo pacman'
+alias wifi-menu='sudo wifi-menu'
+alias netctl='sudo netctl'
+{{ end -}}
+# Commands that always need root.
+alias reboot='sudo reboot'
+alias shutdown='sudo shutdown'
+alias systemctl='sudo systemctl'
+# `tunnel host` opens a SOCKS proxy on localhost:9999 through that host.
+alias tunnel='ssh -D 9999'
+
+# ============================================================================
+# 5. Environment
+# ============================================================================
+# Prefer nvim, fall back to vim. The aliases make `vim` open nvim when present.
+if command -v nvim >/dev/null; then
+  export EDITOR=nvim
+  alias vim=nvim
+  alias vim-config='nvim ~/.config/nvim/init.vim'
+elif command -v vim >/dev/null; then
+  export EDITOR=vim
+  alias vim-config='vim ~/.vimrc'
+fi
+# Git uses the same editor. Left unset if no editor was found above.
+[[ -n $EDITOR ]] && export GIT_EDITOR=$EDITOR
+
+# Preferred browser, first found wins (firefox first); BROWSER is left as the
+# environment provided it if none are installed.
+for _b in firefox chromium chromium-browser google-chrome; do
+  if command -v "$_b" >/dev/null; then export BROWSER=$_b; break; fi
+done
+unset _b
+
+# Output format of the `time` keyword: blank line, then real/user/sys.
+# (%E elapsed, %U user CPU, %S system CPU; bash spells these %R/%U/%S.)
+export TIMEFORMAT=$'\nreal\t%R\nuser\t%U\nsys\t%S'
+
+# Python runs this file at the start of every interactive session.
+export PYTHONSTARTUP=~/.pythonrc
+
+# Always opt out of Angular CLI analytics (also avoids its first-run prompt).
+export NG_CLI_ANALYTICS=false
+
+# Appended (not prepended) so system binaries win over same-named user ones.
+export PATH="$PATH:{{ .chezmoi.homeDir }}/.local/bin"
+
+# ============================================================================
+# 6. Angular CLI
+# ============================================================================
+# Completions, only if `ng` is runnable. `ng completion script` starts node
+# (slow), so cache its output and regenerate only when ng changes (the cache is
+# older than the binary).
+if _ng=$(command -v ng) && [[ -n $_ng ]]; then
+  _ng_comp=${XDG_CACHE_HOME:-$HOME/.cache}/bash/ng-completion.bash
+  if [[ ! -s $_ng_comp || $_ng -nt $_ng_comp ]]; then
+    mkdir -p "${_ng_comp%/*}"
+    # </dev/null so ng can't block on its first-run analytics prompt. If
+    # generation fails, remove the partial file so it is retried next time.
+    ng completion script </dev/null >"$_ng_comp" 2>/dev/null || rm -f "$_ng_comp"
+  fi
+  [[ -s $_ng_comp ]] && . "$_ng_comp"
+  unset _ng_comp
+fi
+unset _ng
+
+# ============================================================================
+# 7. Plugins
+# ============================================================================
+# None: zsh-autosuggestions and zsh-syntax-highlighting are zsh-only. For
+# bash, ble.sh provides both, but it is a larger vendoring job; add it here
+# (sourced last) if you want it.
