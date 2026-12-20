@@ -26,7 +26,12 @@ fi
 HISTSIZE=20000
 SAVEHIST=20000
 setopt appendhistory
-setopt INC_APPEND_HISTORY_TIME
+# Share history live between all running shells. SHARE_HISTORY both writes each
+# command as it's entered and imports other shells' commands, so it replaces
+# INC_APPEND_HISTORY(_TIME) (the three are mutually exclusive).
+setopt SHARE_HISTORY
+setopt HIST_IGNORE_DUPS   # don't record a command identical to the previous one
+setopt EXTENDED_HISTORY   # record a timestamp (and duration) with each entry
 unsetopt notify
 bindkey -e
 # End of lines configured by zsh-newuser-install
