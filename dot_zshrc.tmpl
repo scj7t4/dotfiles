@@ -1,19 +1,22 @@
 # The following lines were added by compinstall
 
 zstyle ':completion:*' completer _complete _ignored _approximate
-zstyle ':completion:*' format 'Completeing %d'
+zstyle ':completion:*' format 'Completing %d'
 zstyle ':completion:*' group-name ''
 zstyle ':completion:*' matcher-list 'm:{[:lower:]}={[:upper:]}' 'm:{[:lower:][:upper:]}={[:upper:][:lower:]}' 'r:|[._-]=** r:|=**' ''
 zstyle ':completion:*' menu select=long
 zstyle ':completion:*' select-prompt %SScrolling active: current selection at %p%s
-zstyle :compinstall filename '/home/scj7t4/.zshrc'
+zstyle :compinstall filename '{{ .chezmoi.homeDir }}/.zshrc'
 
 autoload -Uz compinit promptinit
 compinit
 promptinit
 # End of lines added by compinstall
 # Lines configured by zsh-newuser-install
-HISTFILE=~/.histfile
+HISTFILE=${XDG_STATE_HOME:-$HOME/.local/state}/zsh/history
+[[ -d ${HISTFILE:h} ]] || mkdir -p ${HISTFILE:h}
+# One-time migration from the old location.
+[[ -f ~/.histfile && ! -e $HISTFILE ]] && mv ~/.histfile $HISTFILE
 HISTSIZE=20000
 SAVEHIST=20000
 setopt appendhistory
@@ -25,12 +28,7 @@ prompt walters
 
 ### MY ALIASES N SHIT
 please() {
-	OUT=$1
-	for i in {2..$#}
-	do
-        	OUT="$OUT \"$argv[$i]\""
-	done
-	sudo zsh -c "$OUT"
+    sudo "$@"
 }
 
 function addmusic()
@@ -42,39 +40,58 @@ function addmusic()
 case $TERM in
   (*xterm* | *rxvt*)
 
+    autoload -Uz add-zsh-hook
+
     # Write some info to terminal title.
     # This is seen when the shell prompts for input.
-    function precmd {
-      print -Pn "\e]0;urxvt/zsh%L %(1j,%j job%(2j|s|); ,)%~\a"
+    _title_precmd() {
+      print -Pn "\e]0;zsh%L %(1j,%j job%(2j|s|); ,)%~\a"
     }
     # Write command and args to terminal title.
     # This is seen while the shell waits for a command to complete.
-    function preexec {
+    _title_preexec() {
       printf "\033]0;%s\a" "$1"
     }
+    add-zsh-hook precmd _title_precmd
+    add-zsh-hook preexec _title_preexec
 
   ;;
 esac
 
 alias ls='ls --color=auto'
+{{ if and (eq .chezmoi.os "linux") (eq (.chezmoi.osRelease.id | default "") "arch") -}}
 alias pacman='sudo pacman'
+alias wifi-menu='sudo wifi-menu'
+alias netctl='sudo netctl'
+{{ end -}}
 alias reboot='sudo reboot'
 alias shutdown='sudo shutdown'
 alias systemctl='sudo systemctl'
-alias wifi-menu='sudo wifi-menu'
-alias netctl='sudo netctl'
 alias tunnel='ssh -D 9999'
-alias vim=nvim
-alias vim-config='nvim ~/.config/nvim/init.vim'
 
-export GIT_EDITOR=nvim
-export BROWSER=chromium
-export EDITOR=nvim
+# Prefer nvim, fall back to vim.
+if (( $+commands[nvim] )); then
+  export EDITOR=nvim
+  alias vim=nvim
+  alias vim-config='nvim ~/.config/nvim/init.vim'
+elif (( $+commands[vim] )); then
+  export EDITOR=vim
+  alias vim-config='vim ~/.vimrc'
+fi
+(( $+EDITOR )) && export GIT_EDITOR=$EDITOR
+
+# First browser found wins; leave BROWSER unset if none are installed.
+for _b in firefox chromium chromium-browser google-chrome; do
+  if (( $+commands[$_b] )); then export BROWSER=$_b; break; fi
+done
+unset _b
+
 export TIMEFMT=$'\nreal\t%E\nuser\t%U\nsys\t%S'
 export PYTHONSTARTUP=~/.pythonrc
 
 # Created by `pipx` on 2024-04-27 17:10:01
-export PATH="$PATH:/home/scj7t4/.local/bin"
+export PATH="$PATH:{{ .chezmoi.homeDir }}/.local/bin"
+
 # Vendored plugins (see VENDORED.md). Syntax highlighting must be sourced last.
 _zsh_plugins=${XDG_CONFIG_HOME:-$HOME/.config}/zsh/plugins
 [[ -r $_zsh_plugins/zsh-autosuggestions/zsh-autosuggestions.zsh ]] &&
