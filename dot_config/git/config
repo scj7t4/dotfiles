@@ -1,0 +1,19 @@
+# Global git config (XDG location). Git reads this alongside ~/.gitconfig, so
+# tool-injected settings there (e.g. the devcontainer credential helper) are
+# left alone.
+
+[user]
+	name = Stephen Jackson
+	email = me@sjcksn.com
+
+[init]
+	defaultBranch = main
+
+[pull]
+	# Merge (not rebase) when pulling diverged branches.
+	rebase = false
+
+[rerere]
+	# Remember conflict resolutions and replay them on later rebases/merges.
+	enabled = true
+	autoupdate = true
