@@ -1,0 +1,84 @@
+# The following lines were added by compinstall
+
+zstyle ':completion:*' completer _complete _ignored _approximate
+zstyle ':completion:*' format 'Completeing %d'
+zstyle ':completion:*' group-name ''
+zstyle ':completion:*' matcher-list 'm:{[:lower:]}={[:upper:]}' 'm:{[:lower:][:upper:]}={[:upper:][:lower:]}' 'r:|[._-]=** r:|=**' ''
+zstyle ':completion:*' menu select=long
+zstyle ':completion:*' select-prompt %SScrolling active: current selection at %p%s
+zstyle :compinstall filename '/home/scj7t4/.zshrc'
+
+autoload -Uz compinit promptinit
+compinit
+promptinit
+# End of lines added by compinstall
+# Lines configured by zsh-newuser-install
+HISTFILE=~/.histfile
+HISTSIZE=20000
+SAVEHIST=20000
+setopt appendhistory
+setopt INC_APPEND_HISTORY_TIME
+unsetopt notify
+bindkey -e
+# End of lines configured by zsh-newuser-install
+prompt walters
+
+### MY ALIASES N SHIT
+please() {
+	OUT=$1
+	for i in {2..$#}
+	do
+        	OUT="$OUT \"$argv[$i]\""
+	done
+	sudo zsh -c "$OUT"
+}
+
+function addmusic()
+{
+    mkdir -p ~/Music/$1
+    cp -r $2 ~/Music/$1/
+}
+
+case $TERM in
+  (*xterm* | *rxvt*)
+
+    # Write some info to terminal title.
+    # This is seen when the shell prompts for input.
+    function precmd {
+      print -Pn "\e]0;urxvt/zsh%L %(1j,%j job%(2j|s|); ,)%~\a"
+    }
+    # Write command and args to terminal title.
+    # This is seen while the shell waits for a command to complete.
+    function preexec {
+      printf "\033]0;%s\a" "$1"
+    }
+
+  ;;
+esac
+
+alias ls='ls --color=auto'
+alias pacman='sudo pacman'
+alias reboot='sudo reboot'
+alias shutdown='sudo shutdown'
+alias systemctl='sudo systemctl'
+alias wifi-menu='sudo wifi-menu'
+alias netctl='sudo netctl'
+alias tunnel='ssh -D 9999'
+alias vim=nvim
+alias vim-config='nvim ~/.config/nvim/init.vim'
+
+export GIT_EDITOR=nvim
+export BROWSER=chromium
+export EDITOR=nvim
+export TIMEFMT=$'\nreal\t%E\nuser\t%U\nsys\t%S'
+export PYTHONSTARTUP=~/.pythonrc
+
+# Created by `pipx` on 2024-04-27 17:10:01
+export PATH="$PATH:/home/scj7t4/.local/bin"
+# Vendored plugins (see VENDORED.md). Syntax highlighting must be sourced last.
+_zsh_plugins=${XDG_CONFIG_HOME:-$HOME/.config}/zsh/plugins
+[[ -r $_zsh_plugins/zsh-autosuggestions/zsh-autosuggestions.zsh ]] &&
+    source $_zsh_plugins/zsh-autosuggestions/zsh-autosuggestions.zsh
+[[ -r $_zsh_plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh ]] &&
+    source $_zsh_plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
+unset _zsh_plugins
