@@ -113,9 +113,25 @@ unset _b
 
 export TIMEFMT=$'\nreal\t%E\nuser\t%U\nsys\t%S'
 export PYTHONSTARTUP=~/.pythonrc
+# Always opt out of Angular CLI analytics (also avoids its first-run prompt).
+export NG_CLI_ANALYTICS=false
 
 # Created by `pipx` on 2024-04-27 17:10:01
 export PATH="$PATH:{{ .chezmoi.homeDir }}/.local/bin"
+
+# Angular CLI completions, only if `ng` is runnable. `ng completion script`
+# starts node (slow), so cache its output and regenerate only when ng changes.
+# Needs compinit (above) for compdef.
+if (( $+commands[ng] )); then
+  _ng_comp=${XDG_CACHE_HOME:-$HOME/.cache}/zsh/ng-completion.zsh
+  if [[ ! -s $_ng_comp || $commands[ng] -nt $_ng_comp ]]; then
+    mkdir -p ${_ng_comp:h}
+    # </dev/null so ng can't block on its first-run analytics prompt.
+    ng completion script </dev/null >|$_ng_comp 2>/dev/null || rm -f $_ng_comp
+  fi
+  [[ -s $_ng_comp ]] && source $_ng_comp
+  unset _ng_comp
+fi
 
 # Vendored plugins (see VENDORED.md). Syntax highlighting must be sourced last.
 _zsh_plugins=${XDG_CONFIG_HOME:-$HOME/.config}/zsh/plugins
