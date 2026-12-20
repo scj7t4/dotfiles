@@ -13,10 +13,16 @@ compinit
 promptinit
 # End of lines added by compinstall
 # Lines configured by zsh-newuser-install
-HISTFILE=${XDG_STATE_HOME:-$HOME/.local/state}/zsh/history
-[[ -d ${HISTFILE:h} ]] || mkdir -p ${HISTFILE:h}
-# One-time migration from the old location.
-[[ -f ~/.histfile && ! -e $HISTFILE ]] && mv ~/.histfile $HISTFILE
+# A HISTFILE set by the environment (e.g. a devcontainer with a history volume)
+# always wins; only fall back to the XDG default, and migrate the old file,
+# when nothing was provided.
+if [[ -z $HISTFILE ]]; then
+  HISTFILE=${XDG_STATE_HOME:-$HOME/.local/state}/zsh/history
+  # One-time migration from the old location.
+  [[ -f ~/.histfile && ! -e $HISTFILE ]] &&
+    mkdir -p ${HISTFILE:h} && mv ~/.histfile $HISTFILE
+fi
+[[ -d ${HISTFILE:h} ]] || mkdir -p ${HISTFILE:h} 2>/dev/null
 HISTSIZE=20000
 SAVEHIST=20000
 setopt appendhistory
