@@ -92,9 +92,9 @@ bindkey -e
 # 3. Prompt
 # ============================================================================
 # Modelled on the oh-my-zsh "devcontainers" theme:
-#   user@host · ~/path · (branch)
+#   user@host · ~/path · branch
 #   ● $
-# The ● is green on success; on failure it becomes the bold red exit code. The cwd is shortened
+# The ● is green on success; on failure it becomes the muted red exit code. The cwd is shortened
 # when deep. Branch comes from vcs_info (one cheap git call, no subshells).
 #
 # Prompt escapes: %n user, %m host (short), %F{c}/%f colour on/off, %B/%b bold
@@ -108,9 +108,9 @@ zstyle ':vcs_info:*' enable git
 zstyle ':vcs_info:git:*' check-for-changes true
 zstyle ':vcs_info:git:*' unstagedstr ' *'
 zstyle ':vcs_info:git:*' stagedstr ' +'
-# Inside a repo: grey "·" separator, then bold cyan "(" + red branch + cyan ")". Yellow * / + follow the branch. In vcs_info formats %b
-# is the branch, so a literal bold-off must be written %%b.
-zstyle ':vcs_info:git:*' formats '%F{240}·%f %B%F{cyan}(%F{red}%b%F{yellow}%u%c%F{cyan})%f%%b '
+# Inside a repo: grey "·" separator, then a muted lavender branch name followed by a
+# muted yellow * / + when dirty.
+zstyle ':vcs_info:git:*' formats '%F{240}·%f %F{103}%b%F{179}%u%c%f '
 
 # Refresh ${vcs_info_msg_0_} before every prompt.
 _prompt_vcs() { vcs_info }
@@ -120,14 +120,14 @@ add-zsh-hook precmd _prompt_vcs
 # prompt rather than frozen when PROMPT is assigned.
 setopt PROMPT_SUBST
 
-# user@host in green.
-PROMPT='%F{green}%n@%m%f %F{240}·%f '
-# Path in bold blue: 4 or fewer elements in full, deeper paths as first/…/last 3.
-PROMPT+='%B%F{blue}%(5~|%-1~/…/%3~|%4~)%b%f '
+# user@host in a muted steel blue (256-color 109).
+PROMPT='%F{109}%n@%m%f %F{240}·%f '
+# Path in muted blue: 4 or fewer elements in full, deeper paths as first/…/last 3.
+PROMPT+='%F{67}%(5~|%-1~/…/%3~|%4~)%f '
 # Git branch (empty outside a repo), then a newline and a white "$" on its own line.
 PROMPT+='${vcs_info_msg_0_}'$'\n'
-# Status: green ● on success, bold red exit code on failure; then a white "$" ("#" for root).
-PROMPT+='%(?:%F{green}●%f:%B%F{red}%?%b%f) %F{white}%(!.#.$)%f '
+# Status: green ● on success, muted red exit code on failure; then a white "$" ("#" for root).
+PROMPT+='%(?:%F{green}●%f:%F{167}%?%f) %F{white}%(!.#.$)%f '
 
 # ============================================================================
 # 4. Aliases and functions
