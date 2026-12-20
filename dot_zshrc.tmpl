@@ -254,6 +254,13 @@ fi
 _zsh_plugins=${XDG_CONFIG_HOME:-$HOME/.config}/zsh/plugins
 [[ -r $_zsh_plugins/zsh-autosuggestions/zsh-autosuggestions.zsh ]] &&
     source $_zsh_plugins/zsh-autosuggestions/zsh-autosuggestions.zsh
+# Valid commands stay white (instead of the default green); unknown ones are muted red.
+typeset -A ZSH_HIGHLIGHT_STYLES
+ZSH_HIGHLIGHT_STYLES[arg0]='fg=white'
+ZSH_HIGHLIGHT_STYLES[precommand]='fg=white,underline'
+ZSH_HIGHLIGHT_STYLES[suffix-alias]='fg=white,underline'
+ZSH_HIGHLIGHT_STYLES[autodirectory]='fg=white,underline'
+ZSH_HIGHLIGHT_STYLES[unknown-token]='fg=167'
 [[ -r $_zsh_plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh ]] &&
     source $_zsh_plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
 unset _zsh_plugins
