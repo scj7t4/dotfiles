@@ -92,8 +92,9 @@ bindkey -e
 # 3. Prompt
 # ============================================================================
 # Modelled on the oh-my-zsh "devcontainers" theme:
-#   user@host ➜ ~/path (branch) $
-# The arrow turns bold red when the last command failed. The cwd is shortened
+#   user@host · ~/path · (branch)
+#   ● $
+# The ● is green on success; on failure it becomes the bold red exit code. The cwd is shortened
 # when deep. Branch comes from vcs_info (one cheap git call, no subshells).
 #
 # Prompt escapes: %n user, %m host (short), %F{c}/%f colour on/off, %B/%b bold
@@ -102,9 +103,14 @@ autoload -Uz vcs_info add-zsh-hook
 
 # Only query git; other VCS backends are slower and not used.
 zstyle ':vcs_info:*' enable git
-# Inside a repo: bold cyan "(" + red branch + cyan ")". In vcs_info formats %b
+# Mark tracked-file changes in the branch: * unstaged, + staged (untracked files
+# are not checked, which keeps this fast).
+zstyle ':vcs_info:git:*' check-for-changes true
+zstyle ':vcs_info:git:*' unstagedstr ' *'
+zstyle ':vcs_info:git:*' stagedstr ' +'
+# Inside a repo: grey "·" separator, then bold cyan "(" + red branch + cyan ")". Yellow * / + follow the branch. In vcs_info formats %b
 # is the branch, so a literal bold-off must be written %%b.
-zstyle ':vcs_info:git:*' formats '%B%F{cyan}(%F{red}%b%F{cyan})%f%%b '
+zstyle ':vcs_info:git:*' formats '%F{240}·%f %B%F{cyan}(%F{red}%b%F{yellow}%u%c%F{cyan})%f%%b '
 
 # Refresh ${vcs_info_msg_0_} before every prompt.
 _prompt_vcs() { vcs_info }
@@ -114,12 +120,14 @@ add-zsh-hook precmd _prompt_vcs
 # prompt rather than frozen when PROMPT is assigned.
 setopt PROMPT_SUBST
 
-# user@host in green; arrow plain on success, bold red on failure.
-PROMPT='%F{green}%n@%m%f %(?:➜:%B%F{red}➜%b%f) '
+# user@host in green.
+PROMPT='%F{green}%n@%m%f %F{240}·%f '
 # Path in bold blue: 4 or fewer elements in full, deeper paths as first/…/last 3.
 PROMPT+='%B%F{blue}%(5~|%-1~/…/%3~|%4~)%b%f '
-# Git branch (empty outside a repo), then a white "$".
-PROMPT+='${vcs_info_msg_0_}%F{white}$%f '
+# Git branch (empty outside a repo), then a newline and a white "$" on its own line.
+PROMPT+='${vcs_info_msg_0_}'$'\n'
+# Status: green ● on success, bold red exit code on failure; then a white "$" ("#" for root).
+PROMPT+='%(?:%F{green}●%f:%B%F{red}%?%b%f) %F{white}%(!.#.$)%f '
 
 # ============================================================================
 # 4. Aliases and functions

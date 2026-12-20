@@ -71,8 +71,9 @@ shopt -s histappend
 # 3. Prompt
 # ============================================================================
 # Approximates the zsh prompt:
-#   user@host ➜ ~/path (branch) $
-# The arrow turns bold red when the last command failed. Deep paths are
+#   user@host · ~/path · (branch)
+#   ● $
+# The ● is green on success; on failure it becomes the bold red exit code. Deep paths are
 # trimmed to their last 3 elements (".../a/b/c"). The branch is found with one
 # git call per prompt (outside a repo it's silent). Unlike zsh, bash has no
 # vcs_info, so this forks; it is fast enough in practice.
@@ -88,16 +89,21 @@ _prompt_cmd() {
   local green='\[\e[32m\]' red='\[\e[1;31m\]' blue='\[\e[1;34m\]'
   local cyan='\[\e[1;36m\]' white='\[\e[37m\]' reset='\[\e[0m\]'
 
-  local arrow='➜'
-  (( status != 0 )) && arrow="${red}➜${reset}"
+  local mark="\[\e[32m\]●${reset}"
+  (( status != 0 )) && mark="${red}${status}${reset}"
 
   # Branch name, or short hash when HEAD is detached.
   local branch
   branch=$(git symbolic-ref --short -q HEAD 2>/dev/null ||
            git rev-parse --short HEAD 2>/dev/null)
-  [[ -n $branch ]] && branch="${cyan}(\[\e[31m\]${branch}${cyan})${reset} "
+  local dirty=""
+  if [[ -n $branch ]]; then
+    git diff --quiet 2>/dev/null || dirty+=" *"         # unstaged changes
+    git diff --cached --quiet 2>/dev/null || dirty+=" +" # staged changes
+    branch="\[\e[90m\]·${reset} ${cyan}(\[\e[31m\]${branch}\[\e[33m\]${dirty}${cyan})${reset} "
+  fi
 
-  PS1="${green}\u@\h${reset} ${arrow} ${blue}\w${reset} ${branch}${white}\\\$${reset} "
+  PS1="${green}\u@\h${reset} \[\e[90m\]·${reset} ${blue}\w${reset} ${branch}\n${mark} ${white}\\\$${reset} "
 
   # Terminal title (xterm/rxvt only; others would print the escape as text):
   # user@host: <cwd>. Unlike zsh there's no cheap per-command title hook.

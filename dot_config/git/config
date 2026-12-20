@@ -17,3 +17,9 @@
 	# Remember conflict resolutions and replay them on later rebases/merges.
 	enabled = true
 	autoupdate = true
+
+[core]
+	# Cache the list of untracked files to speed up `git status` (and so the
+	# prompt's dirty check). fsmonitor is deliberately off: on bind mounts it can
+	# miss host-side edits. Enable per repo with `git config core.fsmonitor true`.
+	untrackedCache = true
